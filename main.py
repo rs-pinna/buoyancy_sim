@@ -39,7 +39,7 @@ for t in np.arange(0,10,dt):
         sub_h = 0
     buoy = Buoy( sub_h*10*1 ) 
     net_force = buoy.force() + gravity.force() - 10*np.sign(v+1e-3)*(v**2)
-    v += net_force*dt
+    v += (net_force/hull.mass() )*dt
     cm += v*dt
     
     print(t)

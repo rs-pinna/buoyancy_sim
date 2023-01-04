@@ -15,7 +15,7 @@ class Hull(object):
     
     def mass(self):
         V_mat = self.volume_ov() - (self.h-self.t) * (self.w-self.t) * (self.l-self.t)
-        return V_mat*self.rho
+        return V_mat*self.rho  # kg
     
     def rel_CM(self):
         import numpy as np
