@@ -10,7 +10,7 @@ ymin, ymax = -15, 10
 width, height = xmax - xmin, ymax - ymin
 
 # The area density of sea water and ice.
-rho_water, rho_ice = 1.027, 2.
+rho_water, rho_ice = 1.027, 5
 # Acceleration due to gravity, m.s-2
 g = 9.81
 
@@ -20,9 +20,9 @@ iceberg_default = [
 (7,10), (7,7), (5,1)
 ]
 
-ship = [(0,8), (1,8), (5,2), (6,2), (10,8), (11,8), (7,0), (4,0) ]
-outer_shape = [(0,8), (11,8), (7,0), (4,0)]
-delta_mult = 3.3
+ship = [(5.5,0), (0,10), (0.5,10), (5,1.5), (6,1.5), (10.5,10), (11,10) ]
+outer_shape = [(0,9), (11,8), (7,0), (4,0)]
+ext_pt = [0, 1, 6]
 poly = ship
 
 ######################################
@@ -166,18 +166,33 @@ def apply_friction(omega, dh):
     # Intermediate friction: reduce the velocities by some fraction.
     return omega * 0.9, dh * 0.6
 
+def find_extreme(poly):
+    a_ = poly - get_cofm(poly)
+    sum = np.sum(a_**2, axis=1)
+    return sum
 #######################################
 ############ Main
 
 # Repeat the initial vertex at the end, for convenience.
 iceberg0 = np.array(poly + [poly[0]])
+iceberg_os0 = np.array( [ poly[i] for i in ext_pt] + [poly[0]])
+
+print( find_extreme(iceberg0) )
+
+#quit()
+
+
+
 iceberg_os0 = np.array(outer_shape + [outer_shape[0]])    # iceberg outer shape
-delta_os =   [-get_cofm(iceberg0)[0],  delta_mult*(get_cofm(iceberg0)[1]-get_cofm(iceberg_os0)[1])  ]
+delta_os =  get_cofm(iceberg_os0) - get_cofm(iceberg0)   #[get_cofm(iceberg_os0)[0]-get_cofm(iceberg0)[0],  (get_cofm(iceberg_os0)[1] - get_cofm(iceberg0)[1] )  ]
+real_cofm = get_cofm(iceberg0)
+os_cofm = get_cofm(iceberg_os0)
 print(delta_os)
+print(get_cofm(iceberg0)[1])
 
 # Centre the iceberg's local coordinates on its centre of mass.
 iceberg0 = iceberg0 - get_cofm(iceberg0)
-iceberg_os0 = iceberg_os0 - get_cofm(iceberg0) + delta_os
+iceberg_os0 = iceberg_os0 - get_cofm(iceberg_os0) #[delta_os[0], 0] - [0,3.5] # get_cofm(iceberg0) #+ delta_os
 
 # We might want to start the iceberg off in some different orientation:
 # if so, rotate it here.
@@ -203,8 +218,8 @@ ax.axis('equal')
 h = 15
 # theta is the turning angle of the iceberg from its initial orientation;
 # G is the position of its centre of mass (in world coordinates).
-theta, G = 0, np.array((6, h))
-G_os = np.array((6, h))
+theta, G = 0, np.array((7, h))
+G_os = np.array((7 + delta_os[0], h+ delta_os[1]))
 # omega = dtheta / dt is the angular velocity; dh is the linear velocity.
 omega, dh = 0, np.array((0,0))
 # The time step (s): small, but not too small.
@@ -226,8 +241,13 @@ def update(it):
     # position.
     iceberg = rotate_poly(iceberg0, theta)
     iceberg = iceberg + G
-    iceberg_os = rotate_poly(iceberg_os0, theta)
-    iceberg_os = iceberg_os + G_os
+    iceberg_os = np.array( [ iceberg[i] for i in ext_pt] )
+    iceberg_os = np.vstack( (iceberg_os, iceberg[0]))
+    print(iceberg)
+    print(iceberg_os)
+    print('#########################')
+    #iceberg_os = rotate_poly(iceberg_os0 + delta_os, theta)
+    #iceberg_os = iceberg_os + G_os
     
     # Which vertices are submerged (have their y-coordinate negative)?
     submerged = (iceberg_os[:,1] <= 0)
@@ -275,16 +295,16 @@ def update(it):
     # Now plot the scene for this frame of the animation.
     ax.clear()
 
-    # The sea! The sea!
+    # Plot the sea patch
     sea_patch = plt.Rectangle((xmin, ymin), width, -ymin, fc='#8888ff')
     ax.add_patch(sea_patch)
 
-    # The iceberg itself, in its current orientation and position.
+    # The vessel itself, in its current orientation and position.
     poly_patch = plt.Polygon(iceberg, fc='#ddddff', ec='k')
     ax.add_patch(poly_patch)
 
     if B is not None:
-        # Draw the submerged part of the iceberg in a different colour.
+        # Draw the submerged part of the vessel in a different colour.
         poly_patch = plt.Polygon(displaced_water, fc='#ffdddd', ec='k')
         ax.add_patch(poly_patch)
 
@@ -295,9 +315,13 @@ def update(it):
     # Indicate the position of the centre of mass.
     cofm_patch = plt.Circle(G, 0.2, fc='r')
     ax.add_patch(cofm_patch)
+    
+    # Indicate the position of the centre of mass outer shape.
+    cofm_os_patch = plt.Circle( get_cofm(iceberg_os), 0.2, fc='g')
+    ax.add_patch(cofm_os_patch)
 
     # Update the angular and linear velocities
-    omega += alpha * dt
+    omega += alpha * dt + ( 1*dt if it%50 == 0 else 0)
     dh = dh + a * dt
 
     ax.set_xlim(xmin, xmax)
