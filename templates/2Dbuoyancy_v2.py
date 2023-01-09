@@ -5,12 +5,12 @@ import matplotlib.pyplot as plt
 from matplotlib import animation
 
 # Plot limits: ideally the figure will not have to rescale during the animation
-xmin, xmax = -5, 20
-ymin, ymax = -15, 10
+xmin, xmax = -50, 50
+ymin, ymax = -30, 10
 width, height = xmax - xmin, ymax - ymin
 
 # The area density of sea water and ice.
-rho_water, rho_ice = 1.027, 5
+rho_water, rho_ice = 1.027, 7
 # Acceleration due to gravity, m.s-2
 g = 9.81
 
@@ -20,11 +20,47 @@ iceberg_default = [
 (7,10), (7,7), (5,1)
 ]
 
-ship = [(5.5,0), (0,10), (0.5,10), (5,1.5), (6,1.5), (10.5,10), (11,10) ]
-outer_shape = [(0,9), (11,8), (7,0), (4,0)]
-ext_pt = [0, 1, 6]
-poly = ship
 
+########### Modello della sezione trasversale
+########### definizione scafo, 14 punti
+perturb = 0  # ampiezza perturbazioni dalle onde
+start_h = 15
+
+d1 = 25  # mezza larghezza sezione alta
+d2 = 25     # mezza larghezza sezione waterline  
+d3 = d2+2   # mezza larghezza sezione chiglia
+h1 = 1.5*(2*d1)    # altezza punto piu alto
+h2 = 15            # altezza sezione waterline
+h3 = 1            # altezza sezione chiglia
+h4 = 3            # altezza centro della chiglia
+tk1 = 0.2         # spessore scafo opera morta
+tk2 = 1             # spessore scafo stagno
+############
+
+
+# deve avere una chiglia triqngolare con punto più basso a (0,0)
+ship_lat = [(0,h4), (-d3,h3), (-d2, h2), (-d1,h1), (-d1+tk1,h1), (-d2+tk1, h2-tk1), (-d3+tk2,h3+tk2), 
+        (0,h4+tk2), (d3-tk2,h3+tk2), (d2-tk1, h2-tk1), (d1-tk1,h1), (d1,h1), (d2,h2),(d3,h3) ] 
+ext_pt_lat = [0, 1, 2, 3, 11, 12, 13]  # position of the tuple that identifies watertight outer shape
+
+########### Modello della sezione longitudinale
+########### definizione scafo, 14 punti
+
+tk1 = 0.2         # spessore scafo opera morta
+tk2 = 1             # spessore scafo stagno
+d1 = 60
+d2 = 40
+h1 = 50
+h2 = 0
+h3 = -16
+ship_long = [(-d1,-h1), (-d1,h1), (-d1 + tk1, h1), (-d1 + tk1, h3 + tk2), (d1-tk2, h3+tk2), (d1-tk2, h2), (d2-tk2, h2), (d1 - tk1, h1),
+             (d1,h1), (d2, h2+tk2), (d1, h2+tk2),(d1, h3), (-d1 + tk1, h3)]
+ext_pt_long = [0, 1, 8, 9, 10,11,12]
+
+
+### Scelgo il tipo di sezione da simulare, trasversale o longitudinale
+poly = ship_long
+ext_pt = ext_pt_long
 ######################################
 ############    FUNCTIONS
 
@@ -183,7 +219,7 @@ print( find_extreme(iceberg0) )
 
 
 
-iceberg_os0 = np.array(outer_shape + [outer_shape[0]])    # iceberg outer shape
+#iceberg_os0 = np.array(outer_shape + [outer_shape[0]])    # iceberg outer shape
 delta_os =  get_cofm(iceberg_os0) - get_cofm(iceberg0)   #[get_cofm(iceberg_os0)[0]-get_cofm(iceberg0)[0],  (get_cofm(iceberg_os0)[1] - get_cofm(iceberg0)[1] )  ]
 real_cofm = get_cofm(iceberg0)
 os_cofm = get_cofm(iceberg_os0)
@@ -196,8 +232,8 @@ iceberg_os0 = iceberg_os0 - get_cofm(iceberg_os0) #[delta_os[0], 0] - [0,3.5] # 
 
 # We might want to start the iceberg off in some different orientation:
 # if so, rotate it here.
-iceberg0 = rotate_poly(iceberg0, -0.1)
-iceberg_os0 = rotate_poly(iceberg_os0, -0.1)
+iceberg0 = rotate_poly(iceberg0, -0.0)
+iceberg_os0 = rotate_poly(iceberg_os0, -0.0)
 
 # Get the (signed) area, mass, and weight of the iceberg.
 A = get_area(iceberg0)
@@ -215,11 +251,11 @@ ax.set_ylim(ymin, ymax)
 ax.axis('equal')
 
 # The centre of mass starts at this height above sea level.
-h = 15
+h = start_h
 # theta is the turning angle of the iceberg from its initial orientation;
 # G is the position of its centre of mass (in world coordinates).
-theta, G = 0, np.array((7, h))
-G_os = np.array((7 + delta_os[0], h+ delta_os[1]))
+theta, G = 0, np.array((0, h))
+G_os = np.array((0 + delta_os[0], h+ delta_os[1]))
 # omega = dtheta / dt is the angular velocity; dh is the linear velocity.
 omega, dh = 0, np.array((0,0))
 # The time step (s): small, but not too small.
@@ -243,9 +279,9 @@ def update(it):
     iceberg = iceberg + G
     iceberg_os = np.array( [ iceberg[i] for i in ext_pt] )
     iceberg_os = np.vstack( (iceberg_os, iceberg[0]))
-    print(iceberg)
-    print(iceberg_os)
-    print('#########################')
+    #print(iceberg)
+    #print(iceberg_os)
+    #print('#########################')
     #iceberg_os = rotate_poly(iceberg_os0 + delta_os, theta)
     #iceberg_os = iceberg_os + G_os
     
@@ -299,6 +335,7 @@ def update(it):
     sea_patch = plt.Rectangle((xmin, ymin), width, -ymin, fc='#8888ff')
     ax.add_patch(sea_patch)
 
+    
     # The vessel itself, in its current orientation and position.
     poly_patch = plt.Polygon(iceberg, fc='#ddddff', ec='k')
     ax.add_patch(poly_patch)
@@ -321,12 +358,16 @@ def update(it):
     ax.add_patch(cofm_os_patch)
 
     # Update the angular and linear velocities
-    omega += alpha * dt + ( 1*dt if it%50 == 0 else 0)
+    omega += alpha * dt + ( perturb*dt if it%100 == 0 else 0)
     dh = dh + a * dt
 
     ax.set_xlim(xmin, xmax)
     ax.set_ylim(ymin, ymax)
     ax.axis('equal')
+    print('\nMass: %.1f kg' %(M*300))
+    # Plot the vertical symmetry axis
+    symm_axis = plt.Rectangle((0, ymin), 0.05, 5*ymax, fc='#8858ff', ec='k')
+    ax.add_patch(symm_axis)
 
 ani = animation.FuncAnimation(fig, update, 150, blit=False, interval=100, repeat=True)
 plt.show()
