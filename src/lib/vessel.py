@@ -3,12 +3,12 @@ class Hull_lat:
     ########### definizione scafo, 14 punti
     def __init__(self):
         self.d1 = 25  # mezza larghezza sezione alta
-        self.d2 = 25     # mezza larghezza sezione waterline  
-        self.d3 = self.d2+2   # mezza larghezza sezione chiglia
-        self.h1 = 1.5*(2*self.d1)    # altezza punto piu alto
+        self.d2 = 20     # mezza larghezza sezione waterline  
+        self.d3 = self.d2-5   # mezza larghezza sezione chiglia
+        self.h1 = 1*(2*self.d1)    # altezza punto piu alto
         self.h2 = 15            # altezza sezione waterline
         self.h3 = 1            # altezza sezione chiglia
-        self.h4 = 8            # altezza centro della chiglia
+        self.h4 = -2            # altezza centro della chiglia
         self.tk1 = 0.2        # spessore scafo opera morta
         self.tk2 = 1.             # spessore scafo stagno
 
