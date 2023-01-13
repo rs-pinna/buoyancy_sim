@@ -122,3 +122,32 @@ class Polyfunc:
         # Copy across any remaining submerged vertexes to displaced_water.
         displaced_water[j:] = iceberg[i:]
         return displaced_water
+    
+    ###################################
+    def get_B(self, iceberg_os):
+        # Which vertices are submerged (have their y-coordinate negative)?
+        submerged = (iceberg_os[:,1] <= 0)
+        nsubmerged = sum(submerged)
+
+        iceberg_in_water = True
+        if nsubmerged in (0, 1):
+            # The iceberg is in the air above the surface of the sea.
+            B = None
+            displaced_water = None
+            Adisplaced = 0
+            iceberg_in_water = False
+
+        if iceberg_in_water:
+            # Apply some frictional forces which damp the motion in water.
+            if nsubmerged == len(submerged):
+                # The iceberg is fully submerged.
+                displaced_water = iceberg_os
+            else:
+                displaced_water = self.get_displaced_water_poly(iceberg_os, submerged)
+                # position of the centre of buoyancy.
+            
+            B = self.get_cofm(displaced_water)
+            Adisplaced = self.get_area(displaced_water)
+            
+        return B, displaced_water, Adisplaced
+        ###############################
