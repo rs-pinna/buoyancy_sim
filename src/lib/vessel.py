@@ -9,7 +9,7 @@ class Hull_lat:
         self.h2 = 15            # altezza sezione waterline
         self.h3 = 1            # altezza sezione chiglia
         self.h4 = -2            # altezza centro della chiglia
-        self.tk1 = 0.2        # spessore scafo opera morta
+        self.tk1 = 0.3        # spessore scafo opera morta
         self.tk2 = 1.             # spessore scafo stagno
 
     # deve avere una chiglia triqngolare con punto più basso a (0,0)

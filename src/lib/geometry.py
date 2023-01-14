@@ -1,6 +1,9 @@
 import numpy as np
 
 class Polyfunc:
+    def __init__(self) -> None:
+        pass
+    
     def canonicalize_poly(self, xy):
         """Shift the (N+1,2) array of coordinates xy to start at minimum y."""
         #if get_area(xy) > 0:
@@ -75,10 +78,10 @@ class Polyfunc:
         c = y1 - m*x1
         return -c/m, 0
     
-    def get_displaced_water_poly(self, iceberg, submerged=None):
-        """Get the polygon for the submerged portion of the iceberg.
+    def get_displaced_water_poly(self, vessel, submerged=None):
+        """Get the polygon for the submerged portion of the vessel.
 
-        iceberg is a (N+1,2) array of coordinates corresponding to the iceberg's
+        vessel is a (N+1,2) array of coordinates corresponding to the vessel's
         vertexes in its current position and orientation (the first vertex is
         repeated at the end of the array);
         submerged is a boolean array corresponding to the vertexes which are
@@ -87,10 +90,10 @@ class Polyfunc:
         """
 
         if submerged is None:
-            submerged = (iceberg[:,1] <= 0)
+            submerged = (vessel[:,1] <= 0)
         nsubmerged = sum(submerged)
 
-        # Partially-submerged iceberg: find where it enters the sea, i.e. which
+        # Partially-submerged vessel: find where it enters the sea, i.e. which
         # edges cross zero. zc_idx holds the indexes of the vertices *before*
         # each zero-crossing edge.
         diff = np.diff(submerged)
@@ -98,52 +101,52 @@ class Polyfunc:
         # Interpolate to find the coordinates of the zero crossing.
         ncrossings = len(zc_idx)
         # We're going to build a polygon for the shape of the displaced water,
-        # i.e. the submerged part of the iceberg.
+        # i.e. the submerged part of the vessel.
         displaced_water = np.empty((nsubmerged + ncrossings, 2))
         # Loop over the points *before* each crossing in pairs. NB if the
-        # iceberg is partially submerged, len(zc_idx) is guaranteed to be even.
+        # vessel is partially submerged, len(zc_idx) is guaranteed to be even.
         assert not ncrossings % 2
         i = j  = 0
         for idx1, idx2 in zip(zc_idx[0::2], zc_idx[1::2]):
             # All the submerged vertices up to the upwards crossing.
-            displaced_water[j:j+idx1-i+1] = iceberg[i:idx1+1]
+            displaced_water[j:j+idx1-i+1] = vessel[i:idx1+1]
             # Work out where the crossing vertex should be and add it.
-            c = self.get_zero_crossing(iceberg[idx1:idx1+2])
+            c = self.get_zero_crossing(vessel[idx1:idx1+2])
             j += idx1 - i + 1
             displaced_water[j] = c
             j += 1
 
             # Now the downward crossing: all the unsubmerged vertices are
             # skipped, and an extra vertex at sea level is added.
-            c = self.get_zero_crossing(iceberg[idx2:idx2+2])
+            c = self.get_zero_crossing(vessel[idx2:idx2+2])
             displaced_water[j] = c
             j += 1
             i = idx2 + 1
         # Copy across any remaining submerged vertexes to displaced_water.
-        displaced_water[j:] = iceberg[i:]
+        displaced_water[j:] = vessel[i:]
         return displaced_water
     
     ###################################
-    def get_B(self, iceberg_os):
+    def get_B(self, vessel_os):
         # Which vertices are submerged (have their y-coordinate negative)?
-        submerged = (iceberg_os[:,1] <= 0)
+        submerged = (vessel_os[:,1] <= 0)
         nsubmerged = sum(submerged)
 
-        iceberg_in_water = True
+        vessel_in_water = True
         if nsubmerged in (0, 1):
-            # The iceberg is in the air above the surface of the sea.
+            # The vessel is in the air above the surface of the sea.
             B = None
             displaced_water = None
             Adisplaced = 0
-            iceberg_in_water = False
+            vessel_in_water = False
 
-        if iceberg_in_water:
+        if vessel_in_water:
             # Apply some frictional forces which damp the motion in water.
             if nsubmerged == len(submerged):
-                # The iceberg is fully submerged.
-                displaced_water = iceberg_os
+                # The vessel is fully submerged.
+                displaced_water = vessel_os
             else:
-                displaced_water = self.get_displaced_water_poly(iceberg_os, submerged)
+                displaced_water = self.get_displaced_water_poly(vessel_os, submerged)
                 # position of the centre of buoyancy.
             
             B = self.get_cofm(displaced_water)
