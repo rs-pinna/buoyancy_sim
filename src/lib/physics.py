@@ -26,8 +26,7 @@ class Constant:
         self.dict = {
             'g' : 9.81,
             'rho_water' : 1.027,
-            'rho_solid' : 7
-            
+            'rho_solid' : 7    
         }
 
 class Forces:
