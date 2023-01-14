@@ -15,12 +15,14 @@ class Parameters():
             'ymax' : 10,
             'perturb_h' : 2.** 13,                  # perturbation amplitude
             'perturb_v' : (2.** -4) * (2*3.1416),   # perturbation frequency
+            'perturb_linear': 1,
+            'perturb_angular': 1,  
             'start_h' : 30. ,
             'start_theta' : 0.1, 
             'dt' : 0.1,
             't_span' : [0,200],
             'lin_frict' : 1,
-            'ang_frict' : 0.01      
+            'ang_frict' : 0.01    
             
         }
         

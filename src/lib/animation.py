@@ -5,6 +5,7 @@ import sys
 sys.path.append('src')
 from lib.geometry import Polyfunc
 from lib.physics import Constant
+from config.config import Parameters
 ######################################
 ############    FUNCTIONS
 canonicalize_poly = Polyfunc().canonicalize_poly
@@ -16,19 +17,20 @@ get_zero_crossing = Polyfunc().get_zero_crossing
 get_displaced_water_poly = Polyfunc().get_displaced_water_poly
 get_B = Polyfunc().get_B
 cnst = Constant().dict
+par = Parameters().dict
 #########################
 
 
 class Frame:
-    def __init__(self, xmin, xmax, ymin, ymax, Fg, vessel0, ext_pt, t, G_sol, theta_sol):
+    def __init__(self, Fg, vessel0, t, G_sol, theta_sol):
         # Set up the figure
-        self.xmin = xmin
-        self.xmax = xmax
-        self.ymin = ymin
-        self.ymax = ymax
+        self.xmin = par['xmin']
+        self.xmax = par['xmax']
+        self.ymin = par['ymin']
+        self.ymax = par['ymax']
         self.fig, self.ax = plt.subplots()
-        self.ax.set_xlim(xmin, xmax)
-        self.ax.set_ylim(ymin, ymax)
+        self.ax.set_xlim(self.xmin, self.xmax)
+        self.ax.set_ylim(self.ymin, self.ymax)
         # We would prefer equal distances in the x- and y-directions to look the same.
         self.ax.axis('equal')
         
@@ -38,7 +40,7 @@ class Frame:
         self.t = t
         self.G_sol = G_sol
         self.theta_sol = theta_sol
-        self.ext_pt = ext_pt
+        self.ext_pt = par['ext_pt']
         self.g = cnst['g']
         self.rho_water = cnst['rho_water']
         

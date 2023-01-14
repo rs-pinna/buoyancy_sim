@@ -53,7 +53,7 @@ omega, dh = 0, np.array((0,0))
 y0 = np.asarray( [ dh[0], dh[1], G[0], G[1], omega, theta ] )
 
 # initialize ODE system           
-ode_sys = ODE( vessel0, par['ext_pt'], M, Iz, par['perturb_h'], par['perturb_v']).ode_sys 
+ode_sys = ODE( vessel0, M, Iz).ode_sys 
 
 #################################################
 ############ MAIN
@@ -74,8 +74,7 @@ if __name__ == '__main__':
     theta_sol = sol.y[5]                                                       # array della posizione angolare
     ####
 
-    frame = Frame(par['xmin'], par['xmax'], par['ymin'], par['ymax'], 
-                  Fg, vessel0, par['ext_pt'], t, G_sol, theta_sol)   # initialize animation
+    frame = Frame( Fg, vessel0, t, G_sol, theta_sol)   # initialize animation
     
     ### ANIMATION
     ani = animation.FuncAnimation(frame.fig, frame.update_plot, len(t), blit=False, interval=0.001, repeat=True)
