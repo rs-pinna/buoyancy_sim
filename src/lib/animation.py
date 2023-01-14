@@ -15,12 +15,12 @@ get_median = Polyfunc().get_median
 get_zero_crossing = Polyfunc().get_zero_crossing
 get_displaced_water_poly = Polyfunc().get_displaced_water_poly
 get_B = Polyfunc().get_B
-constants = Constant()
+cnst = Constant().dict
 #########################
 
 
 class Frame:
-    def __init__(self, xmin, xmax, ymin, ymax, Fg, vessel0, ext_pt, G_sol, theta_sol):
+    def __init__(self, xmin, xmax, ymin, ymax, Fg, vessel0, ext_pt, t, G_sol, theta_sol):
         # Set up the figure
         self.xmin = xmin
         self.xmax = xmax
@@ -35,10 +35,12 @@ class Frame:
         ## case variables
         self.Fg = Fg
         self.vessel0 = vessel0
+        self.t = t
         self.G_sol = G_sol
         self.theta_sol = theta_sol
         self.ext_pt = ext_pt
-        self.G = constants.G
+        self.g = cnst['g']
+        self.rho_water = cnst['rho_water']
         
         
     def update_plot(self, it):
@@ -51,7 +53,7 @@ class Frame:
             _description_
         """
         
-        print('iteration #{}'.format(it))
+        print('Time: %.3f' %(self.t[it]))
         
         #### select the data of the current frame, from the solution dataset
         G_= self.G_sol[it]              
@@ -71,7 +73,7 @@ class Frame:
         vessel_os = np.array( [ vessel[i] for i in self.ext_pt] )
         vessel_os = np.vstack( (vessel_os, vessel[0]))
         B, displaced_water, Adisplaced = get_B(vessel_os)
-        Fb = np.array((0, constants.rho_water * abs(Adisplaced) * self.G))  # Forza galleggiamento
+        Fb = np.array((0, self.rho_water * abs(Adisplaced) * self.g))  # Forza galleggiamento
         #####
 
         # Plot the sea patch
@@ -91,8 +93,8 @@ class Frame:
             bofm_patch = plt.Circle(B, 0.3, fc='b', label='buoyance')
             ax.add_patch(bofm_patch)
             
-            # Indicate the position of the centre of mass.
-            bofm_patch2 = plt.Arrow(B[0], B[1], Fb[0], 0.001*Fb[1], fc='b')
+            # Indicate the buoyancy vector from the centre of buoyancy.
+            bofm_patch2 = plt.Arrow(B[0], B[1], Fb[0], 0.005*Fb[1], fc='b')
             ax.add_patch(bofm_patch2)
             
             
@@ -101,7 +103,7 @@ class Frame:
         ax.add_patch(cofm_patch)
         
         # Indicate the gravity vector from the centre of mass.
-        cofm_patch2 = plt.Arrow(G_[0], G_[1], self.Fg[0], 0.001*self.Fg[1], fc='r')
+        cofm_patch2 = plt.Arrow(G_[0], G_[1], self.Fg[0], 0.005*self.Fg[1], fc='r')
         ax.add_patch(cofm_patch2)
         
         # Indicate the position of the median of the ship
@@ -110,11 +112,21 @@ class Frame:
         ax.add_patch(med_patch)
         
         # Indicate the position of the centre of mass outer shape.
-        cofm_os_patch = plt.Circle( get_cofm(vessel_os), 0.3, fc='g')
+        mid = get_cofm(vessel_os)
+        cofm_os_patch = plt.Circle( mid, 0.3, fc='g')
         ax.add_patch(cofm_os_patch)
         
         # Plot the vertical symmetry axis
-        symm_axis = plt.Rectangle((0, self.ymin), 0.05, 5*self.ymax, fc='#8858ff', ec='k', alpha=0.2)
+        symm_axis = plt.Rectangle((0, self.ymin), 0.05, 5*self.ymax, fc='#8858ff', ec='k', alpha=0.1)
         ax.add_patch(symm_axis)
         ax.legend(loc='upper right')
+        
+        # Indicate the gravity vector from the centre of mass.
+        midline1 = plt.Arrow(G_[0], G_[1], 2*(mid[0]-G_[0]), 2*(mid[1]-G_[1]), fc='k', alpha=0.6)
+        ax.add_patch(midline1)
+        # Indicate the gravity vector from the centre of mass.
+        midline2 = plt.Arrow(G_[0], G_[1], -2*(mid[0]-G_[0]), -2*(mid[1]-G_[1]), fc='k', alpha=0.6)
+        ax.add_patch(midline2)
+        
+
         ########################################################

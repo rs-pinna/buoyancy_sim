@@ -3,7 +3,7 @@ import numpy as np
 import sys
 sys.path.append('src')
 from lib.geometry import Polyfunc
-
+from config.config import Parameters
 
 ######################################
 ############    FUNCTIONS
@@ -16,28 +16,32 @@ get_median = Polyfunc().get_median
 get_zero_crossing = Polyfunc().get_zero_crossing
 get_displaced_water_poly = Polyfunc().get_displaced_water_poly
 get_B = Polyfunc().get_B
-
+par = Parameters().dict
 #########################
 
 
 class Constant:
     def __init__(self):
-        self.G = 9.81
-        self.rho_water = 1.027
-        self.rho_solid = 7
+        
+        self.dict = {
+            'g' : 9.81,
+            'rho_water' : 1.027,
+            'rho_solid' : 7
+            
+        }
 
 class Forces:
 
     def __init__(self):
-        self.G = Constant().G # gravity constant, m/s**2
-        self.rho_w = Constant().rho_solid # water density, kg/m-3
+        self.g = Constant().dict['g'] # gravity constant, m/s**2
+        self.rho_w = Constant().dict['rho_water'] # water density, kg/m-3
 
     def gravity(self, m):
         """
         Gravity force.
         """
         import numpy as np
-        F = np.array([0, 0, -self.G * m])
+        F = np.array([0, 0, -self.g * m])
         return F        
 
     def buoy(self, volume):
@@ -45,20 +49,8 @@ class Forces:
         buoyancy force.
         """
         import numpy as np
-        F = np.array([0, 0, self.G * self.rho_w * volume])
+        F = np.array([0, 0, self.g * self.rho_w * volume])
         return F
-    
-    def apply_friction(self, omega, dh):
-        """
-        Apply frictional forces to the angular and linear velocities.
-        """
-
-    # Hard friction: angular and linear velocities are immediately quenched.
-    # after movement.
-    # return 0, np.array((0,0))
-
-    # Intermediate friction: reduce the velocities by some fraction.
-        return omega * 0.9, dh * 0.6
     
 class Inertia:
     
@@ -90,8 +82,8 @@ class ODE:
         self.Iz = Iz
         self.perturb_h = perturb_h
         self.perturb_v = perturb_v
-        self.G = Constant().G
-        self.rho_water = Constant().rho_water
+        self.g = Constant().dict['g']
+        self.rho_water = Constant().dict['rho_water']
       
     def ode_sys(self, t, y):
         """
@@ -121,16 +113,16 @@ class ODE:
         
         ###########
         B, _, Adisplaced = get_B(iceberg_os)  
-        dh_frict = np.abs(Adisplaced)
-        omega_frict = 10*np.abs( Adisplaced )
+        dh_frict = par['lin_frict']*np.abs(Adisplaced)
+        omega_frict = par['ang_frict']**np.abs( Adisplaced )
         perturb = self.perturb_h * (np.sin( self.perturb_v*t) if np.sin( self.perturb_v*t) > 0.97 else 0   )
-        
+                
         #### Linear motion
         # Resultant force on the iceberg
         Ff = - np.multiply( dh_frict, dh)           # forza attrito
-        Fg = np.array((0, - self.M * self.G))
-        Fb = np.array((0, self.rho_water * abs(Adisplaced) * self.G))  # Forza galleggiamento
-        F = Fg + Fb + Ff + [0, -perturb]
+        Fg = np.array((0, - self.M * self.g))
+        Fb = np.array((0, self.rho_water * abs(Adisplaced) * self.g))  # Forza galleggiamento
+        F = Fg + Fb + Ff + [0, -0*perturb]
         # Net linear acceleration.
         a = F / self.M
         
